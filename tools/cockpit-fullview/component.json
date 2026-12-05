@@ -1,9 +1,9 @@
 {
   "id": "cockpit-fullview",
   "kind": "tool",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "Cockpit+ FullView Companion",
-  "description": "Configures waze-on-cluster for pure 1632x720 FullView CarPlay/AMAP/Baidu map projection alongside Cockpit+ by disabling overlapping C++ speed/guidance/trip pods cleanly and reversibly",
+  "description": "Configures waze-on-cluster for pure 1632x720 FullView CarPlay/AMAP/Baidu map projection alongside Cockpit+ by disabling overlapping C++ speed/guidance/trip pods cleanly and reversibly; keeps the map picture sharp (no permanent 4x4 packing)",
   "author": "Hyperionism",
   "mguHmi": ["ID7"],
   "uninstallable": true,

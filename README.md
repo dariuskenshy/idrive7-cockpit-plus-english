@@ -36,8 +36,8 @@
 | **`waze-on-cluster`** | Tool | `2.9.5` | FullView CarPlay / AA H.264 decoder (`1632x720`, `--safe 840x570+396+40`, standby keep-alive, centered `0x100` zoom crop) + HUD projection |
 | **`robertn_waze_cluster`** | App | `0.6.17` | *Maps on Cluster* iDrive UI (recognizes `1632x720` FullView patching) |
 | **`mgu-render`** | Tool *(optional)* | `0.6.26` | 60 fps OpenGL ES 2 GPU renderer daemon (from `robertnisipeanu/mgu-store`) |
-| **`cockpit-fullview`** | Tool | `1.1.0` | Reversibly repairs conflicting `cluster-render.local.conf` overrides and disables overlapping native C++ pods |
-| **`id7_cockpit_plus`** | App | `0.9.22` | **Cockpit+**: alpha-feathered FullView, OEM-style `0x100` Center Small Map + BC cards, GPU speedometer + offset, `0x40` BC cycling, adaptive vehicle/anti-blackbox, English UI (optional `zh-CN`/`zh-TW`), HUD nav & Position Studio |
+| **`cockpit-fullview`** | Tool | `1.2.0` | Reversibly repairs conflicting `cluster-render.local.conf` overrides, disables overlapping native C++ pods and keeps the map picture sharp (hardware VPP scaling on, permanent 4x4 packing off) |
+| **`id7_cockpit_plus`** | App | `0.9.23` | **Cockpit+**: alpha-feathered FullView, OEM-style `0x100` Center Small Map + BC cards, GPU speedometer + offset, `0x40` BC cycling, adaptive vehicle/anti-blackbox, English UI (optional `zh-CN`/`zh-TW`), HUD nav & Position Studio |
 
 ### Install via MGU Store (Releases Feed)
 

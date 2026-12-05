@@ -77,7 +77,7 @@ function testActivateAndDeactivateWithExistingLocalConf() {
   assert.ok(/^\s*speed_pod\s*=\s*0\s*$/m.test(updatedLocal));
   const featuresOut = fs.readFileSync(path.join(wocDir, 'features.conf'), 'utf8');
   assert.ok(/^\s*hosted_vpp_scale\s*=\s*1\s*$/m.test(featuresOut), 'must enable hosted_vpp_scale in features.conf');
-  assert.ok(/^\s*always_packed\s*=\s*1\s*$/m.test(featuresOut), 'must enable always_packed in features.conf');
+  assert.ok(/^\s*always_packed\s*=\s*0\s*$/m.test(featuresOut), 'must keep always_packed off in features.conf (sharp map)');
 
   // Idempotent second activate must not overwrite .cockpit-bak backup
   fs.writeFileSync(path.join(wocDir, 'waze-on-cluster.local.conf'), updatedLocal + '\nspeed_pod = 0\n', 'utf8');
@@ -95,6 +95,25 @@ function testActivateAndDeactivateWithExistingLocalConf() {
   const calls = fs.readFileSync(mockLog, 'utf8').trim().split(/\r?\n/);
   assert.ok(calls.length >= 2 && calls.every((c) => c === 'systemctl try-restart waze-on-cluster.service'));
 
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+function testUpgradeTurnsOffPermanentPacking() {
+  // A car activated by companion <= 1.1.0 has always_packed = 1 (grainy 4x4 map); re-activation must switch it off.
+  const tmp = mkTempDir();
+  const wocDir = path.join(tmp, 'waze-on-cluster');
+  const mockLog = path.join(tmp, 'systemctl.log');
+  fs.mkdirSync(wocDir, { recursive: true });
+  fs.writeFileSync(path.join(wocDir, 'cockpit-fullview.features-state.json'), JSON.stringify({ hadFeaturesConf: false }) + '\n', 'utf8');
+  fs.writeFileSync(path.join(wocDir, 'features.conf'), '# old\nhosted_vpp_scale = 1\nalways_packed = 1\n', 'utf8');
+  const res = activate({ wocDir, skipSystemctl: true, mockLog });
+  assert.ok(res.status.includes('always_packed off'), 'must report the packing change');
+  const feat = fs.readFileSync(path.join(wocDir, 'features.conf'), 'utf8');
+  assert.ok(/^\s*always_packed\s*=\s*0\s*$/m.test(feat) && !/always_packed\s*=\s*1/.test(feat), 'upgrade must switch always_packed off');
+  assert.ok(/^\s*hosted_vpp_scale\s*=\s*1\s*$/m.test(feat));
+  assert.ok(fs.readFileSync(mockLog, 'utf8').includes('systemctl try-restart waze-on-cluster.service'), 'must restart waze-on-cluster to apply');
+  deactivate({ wocDir, skipSystemctl: true, mockLog });
+  assert.strictEqual(fs.existsSync(path.join(wocDir, 'features.conf')), false);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
@@ -117,7 +136,7 @@ function testRepairAndRestoreStaleClusterRenderLocalConf() {
   assert.ok(/^\s*panel_linger_ms\s*=\s*300\s*$/m.test(repaired), 'must configure panel_linger_ms = 300 for fast call yield');
   assert.strictEqual(fs.readFileSync(path.join(crDir, 'cluster-render.local.conf.cockpit-bak'), 'utf8'), staleCr);
   const featOpen = fs.readFileSync(path.join(wocDir, 'features.conf'), 'utf8');
-  assert.ok(/^\s*hosted_vpp_scale\s*=\s*1\s*$/m.test(featOpen) && /^\s*always_packed\s*=\s*1\s*$/m.test(featOpen), 'open-source woc without vehicles/ID7.conf must still get features.conf acceleration');
+  assert.ok(/^\s*hosted_vpp_scale\s*=\s*1\s*$/m.test(featOpen) && /^\s*always_packed\s*=\s*0\s*$/m.test(featOpen), 'open-source woc without vehicles/ID7.conf must still get features.conf (VPP on, packing off)');
 
   // Idempotent second run must not clobber backup
   activate({ wocDir, crDir, skipSystemctl: true, mockLog });
@@ -162,7 +181,7 @@ function testAppRequiresAndSchema2Catalog() {
   const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'id7_cockpit_plus', 'app.json'), 'utf8'));
   assert.strictEqual(appJson.requires['cluster-render'], '2.9.9');
   assert.strictEqual(appJson.requires['waze-on-cluster'], '2.9.5');
-  assert.strictEqual(appJson.requires['cockpit-fullview'], '1.1.0');
+  assert.strictEqual(appJson.requires['cockpit-fullview'], '1.2.0');
 
   const dryRes = childProcess.execFileSync(
     process.execPath,
@@ -701,6 +720,7 @@ function main() {
   const tests = [
     testBuildCockpitProfileDisablesPodsOnly,
     testActivateAndDeactivateWithExistingLocalConf,
+    testUpgradeTurnsOffPermanentPacking,
     testRepairAndRestoreStaleClusterRenderLocalConf,
     testActivateNoOpWhenWazeAbsent,
     testOverlayRendererFullviewMapHost,
